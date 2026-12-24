@@ -1,0 +1,529 @@
+@import "tailwindcss";
+
+:root {
+  /* Warm paper-neutral studio palette (utilitarian, crisp, non-AI-slop) */
+  --rf-canvas: #f6f6f3;
+  --rf-surface: #ffffff;
+  --rf-subtle: #efefea;
+  --rf-hover: #f3f3ee;
+  --rf-border: #e4e4de;
+  --rf-border-strong: #cfcfc7;
+
+  --rf-ink: #18181b;
+  --rf-ink-secondary: #52525b;
+  --rf-ink-muted: #71717a;
+
+  --rf-accent: #1d4ed8;
+  --rf-accent-soft: #eff6ff;
+  --rf-record: #dc2626;
+  --rf-record-soft: #fef2f2;
+  --rf-success: #15803d;
+  --rf-success-soft: #f0fdf4;
+  --rf-warn: #b45309;
+  --rf-warn-soft: #fffbeb;
+
+  /* Element Plus flat utilitarian overrides */
+  --el-color-primary: #18181b;
+  --el-color-primary-light-3: #3f3f46;
+  --el-color-primary-light-5: #71717a;
+  --el-color-primary-light-7: #d4d4d8;
+  --el-color-primary-light-8: #e4e4e7;
+  --el-color-primary-light-9: #f4f4f5;
+  --el-color-primary-dark-2: #09090b;
+  --el-border-color: #e4e4de;
+  --el-border-color-light: #ecece6;
+  --el-border-color-hover: #c8c8bf;
+  --el-border-radius-base: 6px;
+  --el-text-color-primary: #18181b;
+  --el-text-color-regular: #3f3f46;
+  --el-text-color-secondary: #71717a;
+  --el-bg-color: #ffffff;
+  --el-fill-color-light: #f6f6f3;
+  --el-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--rf-canvas);
+  color: var(--rf-ink);
+  font-family: var(--el-font-family);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d6d6ce;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bcbcb3;
+}
+
+/* Clean Element Plus dialog & input refinements */
+.el-dialog {
+  border-radius: 10px !important;
+  border: 1px solid var(--rf-border) !important;
+  box-shadow: 0 20px 50px rgba(24, 24, 27, 0.12) !important;
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid var(--rf-border);
+  margin-right: 0 !important;
+  padding: 14px 20px !important;
+}
+
+.el-dialog__title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--rf-ink) !important;
+}
+
+.el-dialog__body {
+  padding: 18px 20px !important;
+}
+
+.el-dialog__footer {
+  border-top: 1px solid var(--rf-border);
+  padding: 12px 20px !important;
+}
+
+.el-button {
+  font-weight: 500 !important;
+  font-size: 12px !important;
+}
+
+.el-button:not(.el-button--primary):not(.el-button--danger):not(.el-button--success):not(.el-button--warning):not(.is-link):not(.is-text) {
+  --el-button-bg-color: var(--rf-surface);
+  --el-button-border-color: var(--rf-border);
+  --el-button-text-color: var(--rf-ink-secondary);
+  --el-button-hover-bg-color: var(--rf-hover);
+  --el-button-hover-border-color: var(--rf-border-strong);
+  --el-button-hover-text-color: var(--rf-ink);
+  --el-button-active-border-color: var(--rf-ink);
+  --el-button-active-text-color: var(--rf-ink);
+}
+
+.el-button--primary:not(.is-link):not(.is-text) {
+  --el-button-bg-color: var(--rf-ink);
+  --el-button-border-color: var(--rf-ink);
+  --el-button-text-color: #ffffff;
+  --el-button-hover-bg-color: #27272a;
+  --el-button-hover-border-color: #27272a;
+  --el-button-hover-text-color: #ffffff;
+  --el-button-active-bg-color: #09090b;
+  --el-button-active-border-color: #09090b;
+  --el-button-active-text-color: #ffffff;
+  --el-button-disabled-text-color: rgba(255, 255, 255, 0.78);
+  --el-button-disabled-bg-color: #71717a;
+  --el-button-disabled-border-color: #71717a;
+}
+
+.el-button--primary.rf-btn-playing:not(.is-link):not(.is-text),
+.el-button--primary.rf-btn-playing:not(.is-link):not(.is-text):hover,
+.el-button--primary.rf-btn-playing:not(.is-link):not(.is-text):focus {
+  --el-button-bg-color: var(--rf-accent);
+  --el-button-border-color: var(--rf-accent);
+  --el-button-text-color: #ffffff;
+  --el-button-hover-bg-color: #1e40af;
+  --el-button-hover-border-color: #1e40af;
+  --el-button-hover-text-color: #ffffff;
+  --el-button-active-bg-color: #1e3a8a;
+  --el-button-active-border-color: #1e3a8a;
+  --el-button-active-text-color: #ffffff;
+  color: #ffffff !important;
+}
+
+.el-button--danger:not(.is-link):not(.is-text) {
+  --el-button-bg-color: var(--rf-record);
+  --el-button-border-color: var(--rf-record);
+  --el-button-text-color: #ffffff;
+  --el-button-hover-bg-color: #b91c1c;
+  --el-button-hover-border-color: #b91c1c;
+  --el-button-hover-text-color: #ffffff;
+}
+
+.el-button.is-link {
+  padding: 0 2px !important;
+  height: auto !important;
+  font-size: 12px !important;
+}
+
+.el-button.rf-link-accent {
+  --el-button-text-color: var(--rf-accent);
+  --el-button-hover-link-text-color: #1e40af;
+}
+
+.el-button.rf-icon-btn {
+  padding: 4px !important;
+  height: 24px !important;
+  width: 24px !important;
+  margin-left: 0 !important;
+  color: var(--rf-ink-muted) !important;
+}
+
+.el-button.rf-icon-btn:hover {
+  background-color: var(--rf-surface) !important;
+  color: var(--rf-ink) !important;
+}
+
+.el-button.rf-icon-btn-danger:hover {
+  background-color: var(--rf-record-soft) !important;
+  color: var(--rf-record) !important;
+}
+
+/* Uniform Element Plus inputs & selects */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  box-shadow: 0 0 0 1px var(--rf-border) inset !important;
+  font-size: 12px !important;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--rf-border-strong) inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--rf-ink) inset !important;
+}
+
+.el-input-number.is-controls-right .el-input__wrapper {
+  padding-left: 8px !important;
+}
+
+/* Uniform Element Plus Segmented control */
+.rf-segmented.el-segmented {
+  --el-segmented-bg-color: var(--rf-canvas);
+  --el-segmented-item-selected-bg-color: var(--rf-surface);
+  --el-segmented-item-selected-color: var(--rf-ink);
+  --el-segmented-color: var(--rf-ink-muted);
+  --el-segmented-item-hover-color: var(--rf-ink);
+  --el-segmented-item-hover-bg-color: transparent;
+  --el-border-radius-base: 6px;
+  border: 1px solid var(--rf-border);
+  padding: 2px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rf-segmented.el-segmented .el-segmented__item {
+  min-height: 26px;
+  padding: 0 10px;
+}
+
+.rf-segmented.el-segmented .el-segmented__item-selected {
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+}
+
+.rf-segmented-compact.el-segmented .el-segmented__item {
+  min-height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.rf-topbar-select .el-select__wrapper {
+  min-height: 32px !important;
+  height: 32px !important;
+  background-color: var(--rf-canvas) !important;
+  font-size: 12px !important;
+  font-weight: 500;
+}
+
+.rf-topbar-select .el-select__wrapper.is-focused {
+  background-color: var(--rf-surface) !important;
+}
+
+/* Borderless header inline inputs */
+.rf-inline-input .el-input__wrapper {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 4px !important;
+}
+
+.rf-inline-input .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--rf-border) inset !important;
+  background: var(--rf-surface) !important;
+}
+
+.rf-inline-input .el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 1px var(--rf-ink) inset !important;
+  background: var(--rf-surface) !important;
+}
+
+/* Borderless chat composer textarea inside outer card */
+.rf-chat-input .el-textarea__inner {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+
+.rf-chat-input .el-textarea__inner:hover,
+.rf-chat-input .el-textarea__inner:focus {
+  box-shadow: none !important;
+}
+
+/* Crisp session dropdown popper */
+.rf-session-popper.el-popper {
+  border: 1px solid var(--rf-border) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 28px rgba(24, 24, 27, 0.1) !important;
+}
+
+.rf-session-popper .el-select-dropdown__list {
+  padding: 4px !important;
+}
+
+.rf-session-popper .el-select-dropdown__item {
+  height: 32px !important;
+  line-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 5px !important;
+  font-size: 12px !important;
+  color: var(--rf-ink-secondary) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.rf-session-popper .el-select-dropdown__item.is-hovering {
+  background-color: var(--rf-hover) !important;
+  color: var(--rf-ink) !important;
+}
+
+.rf-session-popper .el-select-dropdown__item.is-selected {
+  background-color: var(--rf-canvas) !important;
+  color: var(--rf-ink) !important;
+  font-weight: 600 !important;
+}
+
+/* --- Editorial Markdown typography (.rf-md) --- */
+.rf-md {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--rf-ink-secondary);
+  word-break: break-word;
+}
+
+.rf-md p {
+  margin: 0 0 0.55em;
+}
+
+.rf-md p:last-child {
+  margin-bottom: 0;
+}
+
+.rf-md strong {
+  color: var(--rf-ink);
+  font-weight: 600;
+}
+
+.rf-md h1,
+.rf-md h2,
+.rf-md h3,
+.rf-md h4 {
+  color: var(--rf-ink);
+  font-weight: 600;
+  margin: 0.75em 0 0.35em;
+  line-height: 1.4;
+}
+
+.rf-md h1 {
+  font-size: 14px;
+}
+
+.rf-md h2 {
+  font-size: 13.5px;
+}
+
+.rf-md h3,
+.rf-md h4 {
+  font-size: 12.5px;
+}
+
+.rf-md ul,
+.rf-md ol {
+  margin: 0.4em 0 0.6em;
+  padding-left: 1.25em;
+}
+
+.rf-md ul {
+  list-style-type: disc;
+}
+
+.rf-md ol {
+  list-style-type: decimal;
+}
+
+.rf-md li {
+  margin: 0.22em 0;
+}
+
+.rf-md li::marker {
+  color: var(--rf-ink-muted);
+}
+
+.rf-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  background: var(--rf-subtle);
+  color: var(--rf-ink);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.rf-md pre {
+  margin: 0.55em 0;
+  padding: 9px 11px;
+  background: var(--rf-canvas);
+  border: 1px solid var(--rf-border);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+
+.rf-md pre code {
+  background: transparent;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rf-md blockquote {
+  margin: 0.5em 0;
+  padding: 4px 10px;
+  border-left: 2px solid var(--rf-border-strong);
+  background: var(--rf-canvas);
+  color: var(--rf-ink-secondary);
+  border-radius: 0 4px 4px 0;
+}
+
+.rf-md hr {
+  border: 0;
+  border-top: 1px solid var(--rf-border);
+  margin: 0.7em 0;
+}
+
+.rf-md a {
+  color: var(--rf-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Streaming caret appended cleanly to last paragraph/list item */
+.rf-md-streaming > div > *:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 1px;
+  background-color: var(--rf-ink);
+  animation: rfCaretBlink 0.9s steps(2, start) infinite;
+}
+
+@keyframes rfCaretBlink {
+  0%,
+  49% {
+    opacity: 0.85;
+  }
+  50%,
+  100% {
+    opacity: 0.12;
+  }
+}
+
+/* --- Subtle utilitarian motion for planner streaming --- */
+.rf-indeterminate-bar {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  background: var(--rf-subtle);
+}
+
+.rf-indeterminate-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: var(--rf-ink);
+  border-radius: 999px;
+  animation: rfSlideBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes rfSlideBar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+.rf-skeleton-line {
+  height: 9px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--rf-subtle) 25%,
+    #e6e6df 50%,
+    var(--rf-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: rfSkeletonShimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes rfSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Vue Transitions */
+.rf-msg-fade-enter-active {
+  transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rf-msg-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.rf-card-rise-enter-active {
+  transition: opacity 260ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rf-card-rise-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
