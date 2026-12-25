@@ -1,6 +1,13 @@
 # ReqFlow
 
+[![CI](https://github.com/renranSy/req-flow/actions/workflows/ci.yml/badge.svg)](https://github.com/renranSy/req-flow/actions/workflows/ci.yml)
+[![Pages Demo](https://github.com/renranSy/req-flow/actions/workflows/deploy-pages.yml/badge.svg)](https://renranSy.github.io/req-flow/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-18181b.svg)](./LICENSE)
+
 **HTML 原型交互流程编排与演示工作台**
+
+> **在线演示**：https://renranSy.github.io/req-flow/  
+> （纯前端静态演示版，可直接体验虚拟鼠标回放、暂停接管、手动录制、上传本地 HTML 原型与导出独立演示 HTML；如需完整内置 Pi 对话规划与通用 MCP 工具接入，请按下方说明本地启动。）
 
 面向产品经理与产研协作的开源工具。上传任意 HTML 原型与需求文档（PRD），通过项目内置的 **Pi (`pi.dev`)** 对话式规划或手动录制，将每条业务路径沉淀为可回放的操作集合；评审时像放 PPT 一样通过虚拟鼠标步进演示、随时暂停接管页面答疑，并支持一键导出自带播放器的独立单文件 HTML 交付给研发与测试。
 

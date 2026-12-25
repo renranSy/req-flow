@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Vue 3 + Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm run type-check
+
+      - name: Unit tests
+        run: pnpm run test:unit -- --run
+
+      - name: Production build (Fullstack mode)
+        run: pnpm run build-only
+
+      - name: Production build (Static Demo mode)
+        env:
+          VITE_DEMO_MODE: "true"
+          VITE_BASE_PATH: /req-flow/
+        run: pnpm run build-only
+
+  backend:
+    name: Backend (FastAPI + uv)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen --python 3.12
+
+      - name: Run API & parser smoke tests
+        run: |
+          uv run --python 3.12 python - <<'PY'
+          from fastapi.testclient import TestClient
+          from app.main import app
+          from app.services.pi_client import extract_flow_from_text
+
+          client = TestClient(app)
+
+          # Health
+          res = client.get("/api/health")
+          assert res.status_code == 200 and res.json()["status"] == "ok"
+
+          # Projects & seeded sample
+          projects = client.get("/api/projects").json()
+          assert len(projects) >= 1
+          pid = projects[0]["id"]
+          proj = client.get(f"/api/projects/{pid}").json()
+          assert len(proj["flows"]) >= 1
+
+          # Sessions CRUD
+          sess = client.post(f"/api/projects/{pid}/sessions", json={"title": "CI Test"}).json()
+          sid = sess["id"]
+          assert any(s["id"] == sid for s in client.get(f"/api/projects/{pid}/sessions").json())
+          assert client.delete(f"/api/projects/{pid}/sessions/{sid}").json()["deleted"] is True
+
+          # MCP list
+          assert client.get("/api/mcp/servers").status_code == 200
+
+          # Standalone HTML export
+          exported = client.get(f"/api/projects/{pid}/export/html")
+          assert exported.status_code == 200 and "data-reqflow-standalone" in exported.text
+
+          # Flow parser
+          sample = '概述\n```json\n{"name":"测试流程","description":"desc","steps":[{"type":"click","title":"点击","narration":"说明","locator":{"css":"#ok"},"delayMs":800}]}\n```'
+          flow = extract_flow_from_text(sample)
+          assert flow is not None and flow.name == "测试流程" and len(flow.steps) == 1
+          print("All backend CI smoke tests passed.")
+          PY
+
+  pi-runtime:
+    name: Bundled Pi Runtime
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/pi-runtime
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: backend/pi-runtime/pnpm-lock.yaml
+
+      - name: Install bundled Pi runtime
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Verify bundled Pi CLI
+        run: node node_modules/@earendil-works/pi-coding-agent/dist/cli.js --version

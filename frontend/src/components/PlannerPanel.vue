@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
+  ExternalLink,
   Loader2,
   MessageSquarePlus,
   Play,
@@ -16,10 +18,11 @@ import {
   Send,
   Settings2,
   Square,
+  Terminal,
   Trash2,
   X,
 } from 'lucide-vue-next'
-import { api } from '@/api/client'
+import { api, IS_DEMO_MODE } from '@/api/client'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { FlowDraft, PlannerMessage } from '@/types/reqflow'
@@ -365,13 +368,67 @@ watch(
   },
 )
 
+const demoLocalCommands = `git clone https://github.com/renranSy/req-flow.git
+cd req-flow/backend && uv sync
+cd pi-runtime && pnpm install
+cd ../../frontend && pnpm install`
+
+async function copyLocalCommands() {
+  try {
+    await navigator.clipboard.writeText(demoLocalCommands)
+    ElMessage.success('已复制本地启动命令')
+  } catch {
+    ElMessage.info('请手动选中复制命令')
+  }
+}
+
 onBeforeUnmount(() => {
   stopTicker()
 })
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-hidden">
+  <!-- Static GitHub Pages Demo Mode Guide -->
+  <div v-if="IS_DEMO_MODE" class="flex h-full flex-col overflow-y-auto p-4 space-y-4">
+    <div class="rounded-lg border border-[var(--rf-border)] bg-[var(--rf-canvas)] p-3.5 space-y-2">
+      <div class="flex items-center gap-1.5 text-xs font-semibold text-[var(--rf-ink)]">
+        <Terminal :size="14" />
+        <span>当前为静态在线演示版</span>
+      </div>
+      <p class="text-xs leading-relaxed text-[var(--rf-ink-secondary)]">
+        你现在可以直接在浏览器中体验 <strong>虚拟鼠标回放、暂停接管原型、上一步回退、手动录制、上传本地 HTML 原型</strong> 以及 <strong>导出独立演示 HTML</strong>（数据仅保存在当前浏览器本地）。
+      </p>
+    </div>
+
+    <div class="rounded-lg border border-[var(--rf-border)] bg-white p-3.5 space-y-3">
+      <div class="text-xs font-semibold text-[var(--rf-ink)]">
+        开启完整对话规划与通用 MCP
+      </div>
+      <p class="text-xs leading-relaxed text-[var(--rf-ink-secondary)]">
+        对话式流程规划、增量微调与通用 MCP 工具调用依赖项目内置的本地 Pi 运行时与 FastAPI 后端，克隆后本地启动即可使用：
+      </p>
+      <pre class="font-mono-num overflow-x-auto rounded-md border border-[var(--rf-border)] bg-[var(--rf-canvas)] p-2.5 text-[11px] leading-relaxed text-[var(--rf-ink)]">{{ demoLocalCommands }}</pre>
+      <div class="flex items-center gap-2">
+        <el-button size="small" class="flex-1" @click="copyLocalCommands">
+          <Copy :size="12" class="mr-1" />
+          <span>复制命令</span>
+        </el-button>
+        <a
+          href="https://github.com/renranSy/req-flow"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1"
+        >
+          <el-button type="primary" size="small" class="!w-full">
+            <ExternalLink :size="12" class="mr-1" />
+            <span>查看仓库</span>
+          </el-button>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div v-else class="flex h-full flex-col overflow-hidden">
     <!-- Session Switcher Header -->
     <div
       class="flex h-10 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--rf-border)] bg-[var(--rf-canvas)]/70 px-2.5"

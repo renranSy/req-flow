@@ -11,7 +11,8 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-vue-next'
-import { api } from '@/api/client'
+import { api, IS_DEMO_MODE } from '@/api/client'
+import { demoApi } from '@/demo/demoAdapter'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type {
   ApiTestResponse,
@@ -311,16 +312,42 @@ async function handleProbeMcp(srv: McpServerConfig) {
     probingId.value = null
   }
 }
+
+async function handleResetDemo() {
+  demoApi.resetDemoStorage()
+  await store.bootstrap()
+  ElMessage.success('已恢复内置示例数据')
+  emit('update:modelValue', false)
+}
 </script>
 
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Pi 引擎与通用 MCP 配置"
-    width="680px"
+    :title="IS_DEMO_MODE ? '在线演示说明' : 'Pi 引擎与通用 MCP 配置'"
+    :width="IS_DEMO_MODE ? '500px' : '680px'"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <el-tabs v-model="activeTab">
+    <div v-if="IS_DEMO_MODE" class="space-y-3 text-xs leading-relaxed text-[var(--rf-ink-secondary)]">
+      <p>
+        当前页面托管于 GitHub Pages 纯静态环境，所有项目、原型与录制步骤均存储在浏览器本地 <code class="font-mono-num">localStorage</code> 中，不会上传至任何服务器。
+      </p>
+      <p>
+        如需配置模型 API Key、启用内置 Pi 对话式规划与通用 MCP 工具接入，请克隆仓库并在本地启动前后端服务。
+      </p>
+      <div class="flex items-center justify-between pt-2">
+        <el-button size="small" @click="handleResetDemo">恢复初始示例数据</el-button>
+        <a
+          href="https://github.com/renranSy/req-flow"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <el-button type="primary" size="small">前往 GitHub 查看部署说明</el-button>
+        </a>
+      </div>
+    </div>
+
+    <el-tabs v-else v-model="activeTab">
       <!-- Tab 1: Bundled Pi Engine -->
       <el-tab-pane label="Pi 引擎配置" name="engine">
         <!-- Bundled Pi Runtime Status Strip -->

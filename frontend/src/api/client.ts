@@ -1,3 +1,4 @@
+import { demoApi } from '@/demo/demoAdapter'
 import type {
   ApiTestResponse,
   ChatSession,
@@ -16,6 +17,7 @@ import type {
   SuggestionsResponse,
 } from '@/types/reqflow'
 
+export const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const API_BASE = '/api'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -42,9 +44,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   // Projects
   listProjects(): Promise<ProjectSummary[]> {
+    if (IS_DEMO_MODE) return demoApi.listProjects()
     return request<ProjectSummary[]>('/projects')
   },
   getProject(projectId: string): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.getProject(projectId)
     return request<Project>(`/projects/${projectId}`)
   },
   createProject(payload: {
@@ -53,18 +57,21 @@ export const api = {
     prototypeName?: string
     prototypeHtml?: string
   }): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.createProject(payload)
     return request<Project>('/projects', {
       method: 'POST',
       body: JSON.stringify(payload),
     })
   },
   updateProject(projectId: string, payload: { name?: string; description?: string }): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.updateProject(projectId, payload)
     return request<Project>(`/projects/${projectId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     })
   },
   deleteProject(projectId: string): Promise<{ deleted: boolean }> {
+    if (IS_DEMO_MODE) return demoApi.deleteProject(projectId)
     return request<{ deleted: boolean }>(`/projects/${projectId}`, {
       method: 'DELETE',
     })
@@ -72,6 +79,7 @@ export const api = {
 
   // Prototype
   uploadPrototypeFile(projectId: string, file: File): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.uploadPrototypeFile(projectId, file)
     const form = new FormData()
     form.append('file', file)
     return request<Project>(`/projects/${projectId}/prototype/upload`, {
@@ -83,6 +91,7 @@ export const api = {
     projectId: string,
     payload: { prototypeName: string; prototypeHtml: string },
   ): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.updatePrototypeHtml(projectId, payload)
     return request<Project>(`/projects/${projectId}/prototype`, {
       method: 'PUT',
       body: JSON.stringify(payload),
@@ -94,12 +103,14 @@ export const api = {
     projectId: string,
     payload: { title: string; content: string; sourceType?: 'markdown' | 'text' | 'mcp' },
   ): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.addRequirement(projectId, payload)
     return request<Project>(`/projects/${projectId}/requirements`, {
       method: 'POST',
       body: JSON.stringify(payload),
     })
   },
   uploadRequirementFile(projectId: string, file: File): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.uploadRequirementFile(projectId, file)
     const form = new FormData()
     form.append('file', file)
     return request<Project>(`/projects/${projectId}/requirements/upload`, {
@@ -112,12 +123,14 @@ export const api = {
     docId: string,
     payload: { title?: string; content?: string },
   ): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.updateRequirement(projectId, docId, payload)
     return request<Project>(`/projects/${projectId}/requirements/${docId}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     })
   },
   deleteRequirement(projectId: string, docId: string): Promise<Project> {
+    if (IS_DEMO_MODE) return demoApi.deleteRequirement(projectId, docId)
     return request<Project>(`/projects/${projectId}/requirements/${docId}`, {
       method: 'DELETE',
     })
@@ -125,18 +138,21 @@ export const api = {
 
   // Flows
   createFlow(projectId: string, payload: FlowDraft): Promise<Flow> {
+    if (IS_DEMO_MODE) return demoApi.createFlow(projectId, payload)
     return request<Flow>(`/projects/${projectId}/flows`, {
       method: 'POST',
       body: JSON.stringify(payload),
     })
   },
   updateFlow(projectId: string, flowId: string, payload: Partial<FlowDraft>): Promise<Flow> {
+    if (IS_DEMO_MODE) return demoApi.updateFlow(projectId, flowId, payload)
     return request<Flow>(`/projects/${projectId}/flows/${flowId}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     })
   },
   deleteFlow(projectId: string, flowId: string): Promise<{ deleted: boolean }> {
+    if (IS_DEMO_MODE) return demoApi.deleteFlow(projectId, flowId)
     return request<{ deleted: boolean }>(`/projects/${projectId}/flows/${flowId}`, {
       method: 'DELETE',
     })
@@ -148,6 +164,7 @@ export const api = {
 
   // MCP Servers
   listMcpServers(): Promise<McpServerConfig[]> {
+    if (IS_DEMO_MODE) return demoApi.listMcpServers()
     return request<McpServerConfig[]>('/mcp/servers')
   },
   createMcpServer(payload: Omit<McpServerConfig, 'id' | 'createdAt'>): Promise<McpServerConfig> {
@@ -184,6 +201,7 @@ export const api = {
 
   // Pi RPC & Model Engine
   getPiStatus(): Promise<PiStatusResponse> {
+    if (IS_DEMO_MODE) return demoApi.getPiStatus()
     return request<PiStatusResponse>('/pi/status')
   },
   updatePiConfig(payload: PiConfigUpdate): Promise<PiStatusResponse> {
@@ -204,6 +222,7 @@ export const api = {
     })
   },
   getProjectSuggestions(projectId: string, force = false): Promise<SuggestionsResponse> {
+    if (IS_DEMO_MODE) return demoApi.getProjectSuggestions()
     return request<SuggestionsResponse>(`/pi/projects/${projectId}/suggestions`, {
       method: 'POST',
       body: JSON.stringify({ force }),
@@ -212,15 +231,18 @@ export const api = {
 
   // Chat Sessions
   listSessions(projectId: string): Promise<ChatSessionSummary[]> {
+    if (IS_DEMO_MODE) return demoApi.listSessions()
     return request<ChatSessionSummary[]>(`/projects/${projectId}/sessions`)
   },
   createSession(projectId: string, title = '新会话'): Promise<ChatSession> {
+    if (IS_DEMO_MODE) return demoApi.createSession(projectId, title)
     return request<ChatSession>(`/projects/${projectId}/sessions`, {
       method: 'POST',
       body: JSON.stringify({ title }),
     })
   },
   getSession(projectId: string, sessionId: string): Promise<ChatSession> {
+    if (IS_DEMO_MODE) return demoApi.getSession(projectId, sessionId)
     return request<ChatSession>(`/projects/${projectId}/sessions/${sessionId}`)
   },
   renameSession(projectId: string, sessionId: string, title: string): Promise<ChatSession> {
@@ -230,6 +252,7 @@ export const api = {
     })
   },
   deleteSession(projectId: string, sessionId: string): Promise<{ deleted: boolean }> {
+    if (IS_DEMO_MODE) return demoApi.deleteSession()
     return request<{ deleted: boolean }>(`/projects/${projectId}/sessions/${sessionId}`, {
       method: 'DELETE',
     })

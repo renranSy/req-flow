@@ -10,8 +10,9 @@ import {
   Settings2,
   SlidersHorizontal,
 } from 'lucide-vue-next'
-import { api } from '@/api/client'
+import { api, IS_DEMO_MODE } from '@/api/client'
 import ReqFlowLogo from '@/components/ReqFlowLogo.vue'
+import { buildClientStandaloneHtml } from '@/demo/demoData'
 import { useWorkspaceStore } from '@/stores/workspace'
 
 const emit = defineEmits<{
@@ -27,6 +28,7 @@ const modeOptions = [
 ]
 
 const settingsTooltip = computed(() => {
+  if (IS_DEMO_MODE) return '当前为静态在线演示版（本地启动后可配置模型与 MCP）'
   if (!store.piStatus) return '引擎与 MCP 设置'
   if (store.piStatus.available) {
     return `模型已就绪：${store.piStatus.config.apiModel}`
@@ -41,6 +43,18 @@ function handleSelectProject(projectId: string) {
 function handleExportCommand(command: string) {
   if (!store.activeProject) return
   if (command === 'html') {
+    if (IS_DEMO_MODE) {
+      const html = buildClientStandaloneHtml(store.activeProject)
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${store.activeProject.name}-demo.html`
+      a.click()
+      URL.revokeObjectURL(url)
+      ElMessage.success('已导出自带播放器的独立演示 HTML')
+      return
+    }
     window.open(api.exportStandaloneHtmlUrl(store.activeProject.id), '_blank')
     ElMessage.success('正在导出自带播放器的独立 HTML 文件')
   } else if (command === 'json') {
@@ -116,6 +130,7 @@ function handleExportCommand(command: string) {
       <el-tooltip :content="settingsTooltip" placement="bottom" :show-after="350">
         <el-button class="!h-8 !px-2.5" @click="emit('openPiConfig')">
           <span
+            v-if="!IS_DEMO_MODE"
             class="mr-1.5 h-1.5 w-1.5 rounded-full"
             :class="
               store.piStatus?.available
@@ -124,7 +139,7 @@ function handleExportCommand(command: string) {
             "
           />
           <Settings2 :size="14" :stroke-width="1.75" class="mr-1" />
-          <span>设置</span>
+          <span>{{ IS_DEMO_MODE ? '在线演示' : '设置' }}</span>
         </el-button>
       </el-tooltip>
 
