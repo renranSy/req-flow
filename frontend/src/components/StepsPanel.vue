@@ -104,7 +104,7 @@ watch(
       >
         <!-- Step Card Header -->
         <div
-          class="flex items-start gap-2.5 p-2.5 cursor-pointer"
+          class="relative flex items-start gap-2.5 p-2.5 cursor-pointer"
           @click="toggleSelectStep(step.id)"
         >
           <span
@@ -150,10 +150,10 @@ watch(
             </div>
           </div>
 
-          <!-- Hover-revealed Action Controls -->
+          <!-- Floating Hover Action Bar (occupies zero layout width when hidden) -->
           <div
-            class="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-            :class="{ 'opacity-100': store.selectedStepId === step.id }"
+            class="pointer-events-none absolute right-2 top-2 flex items-center gap-0.5 rounded-md border border-[var(--rf-border)] bg-white/95 px-1 py-0.5 opacity-0 shadow-2xs backdrop-blur-xs transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+            :class="{ '!pointer-events-auto !opacity-100': store.selectedStepId === step.id }"
           >
             <el-tooltip content="对话调整此步骤" placement="top" :show-after="350">
               <el-button

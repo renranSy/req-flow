@@ -62,6 +62,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const plannerTargetMode = ref<PlanTargetMode>('refine')
   const citedStep = ref<CitedStepRef | null>(null)
   const lastFlowUndoSnapshot = ref<FlowUndoSnapshot | null>(null)
+  const suggestedPrompts = ref<string[]>([])
+  const loadingSuggestions = ref(false)
   const isPlanning = ref(false)
 
   // --- Computed ---
@@ -126,8 +128,30 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         activeSessionId.value = null
         plannerMessages.value = []
       }
+
+      suggestedPrompts.value = proj.suggestedPrompts ?? []
+      void loadProjectSuggestions(false)
     } finally {
       loading.value = false
+    }
+  }
+
+  async function loadProjectSuggestions(force = false) {
+    const projectId = activeProject.value?.id
+    if (!projectId) return
+    loadingSuggestions.value = true
+    try {
+      const res = await api.getProjectSuggestions(projectId, force)
+      if (activeProject.value?.id === projectId && Array.isArray(res.prompts)) {
+        suggestedPrompts.value = res.prompts
+        activeProject.value.suggestedPrompts = res.prompts
+      }
+    } catch {
+      // keep existing or fallback prompts silently
+    } finally {
+      if (activeProject.value?.id === projectId) {
+        loadingSuggestions.value = false
+      }
     }
   }
 
@@ -255,8 +279,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     await refreshProjectList()
     activeProject.value = created
     activeFlowId.value = created.flows[0]?.id ?? null
+    plannerTargetMode.value = 'create'
+    sessions.value = []
+    activeSessionId.value = null
+    plannerMessages.value = []
+    citedStep.value = null
+    lastFlowUndoSnapshot.value = null
+    suggestedPrompts.value = []
     currentStepIndex.value = -1
     playbackStatus.value = 'idle'
+    void loadProjectSuggestions(false)
     return created
   }
 
@@ -281,6 +313,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     playbackStatus.value = 'idle'
     await refreshProjectList()
     ElMessage.success(`已更新原型：${updated.prototypeName}`)
+    void loadProjectSuggestions(false)
   }
 
   // --- Requirements ---
@@ -292,6 +325,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       sourceType: 'markdown',
     })
     await refreshProjectList()
+    void loadProjectSuggestions(false)
   }
 
   async function uploadRequirementFile(file: File) {
@@ -299,6 +333,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     activeProject.value = await api.uploadRequirementFile(activeProject.value.id, file)
     await refreshProjectList()
     ElMessage.success(`已导入需求文档：${file.name}`)
+    void loadProjectSuggestions(false)
   }
 
   async function updateRequirement(docId: string, title: string, content: string) {
@@ -307,12 +342,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       title,
       content,
     })
+    void loadProjectSuggestions(false)
   }
 
   async function deleteRequirement(docId: string) {
     if (!activeProject.value) return
     activeProject.value = await api.deleteRequirement(activeProject.value.id, docId)
     await refreshProjectList()
+    void loadProjectSuggestions(false)
   }
 
   // --- Flows ---
@@ -532,10 +569,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     plannerTargetMode,
     citedStep,
     lastFlowUndoSnapshot,
+    suggestedPrompts,
+    loadingSuggestions,
     isPlanning,
     bootstrap,
     refreshProjectList,
     selectProject,
+    loadProjectSuggestions,
     refreshSessions,
     selectSession,
     createNewSession,

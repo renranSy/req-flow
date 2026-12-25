@@ -126,7 +126,7 @@ async function handleDeleteDoc(doc: RequirementDoc) {
         <div
           v-for="flow in store.activeProject?.flows ?? []"
           :key="flow.id"
-          class="group rounded-md border p-2.5 transition-colors cursor-pointer"
+          class="group relative rounded-md border p-2.5 transition-colors cursor-pointer"
           :class="
             store.activeFlowId === flow.id
               ? 'border-[var(--rf-ink)] bg-[var(--rf-canvas)]'
@@ -134,32 +134,31 @@ async function handleDeleteDoc(doc: RequirementDoc) {
           "
           @click="store.selectFlow(flow.id)"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="text-xs font-medium leading-snug text-[var(--rf-ink)] line-clamp-2">
-              {{ flow.name }}
-            </div>
-            <div class="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              <el-tooltip content="复制流程" placement="top" :show-after="350">
-                <el-button
-                  text
-                  size="small"
-                  class="rf-icon-btn"
-                  @click.stop="store.duplicateFlow(flow)"
-                >
-                  <Copy :size="12" />
-                </el-button>
-              </el-tooltip>
-              <el-tooltip content="删除流程" placement="top" :show-after="350">
-                <el-button
-                  text
-                  size="small"
-                  class="rf-icon-btn rf-icon-btn-danger"
-                  @click.stop="handleDeleteFlow(flow)"
-                >
-                  <Trash2 :size="12" />
-                </el-button>
-              </el-tooltip>
-            </div>
+          <div class="text-xs font-medium leading-snug text-[var(--rf-ink)] line-clamp-2">
+            {{ flow.name }}
+          </div>
+
+          <div class="pointer-events-none absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md border border-[var(--rf-border)] bg-white/95 px-0.5 py-0.5 opacity-0 shadow-2xs backdrop-blur-xs transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
+            <el-tooltip content="复制流程" placement="top" :show-after="350">
+              <el-button
+                text
+                size="small"
+                class="rf-icon-btn"
+                @click.stop="store.duplicateFlow(flow)"
+              >
+                <Copy :size="12" />
+              </el-button>
+            </el-tooltip>
+            <el-tooltip content="删除流程" placement="top" :show-after="350">
+              <el-button
+                text
+                size="small"
+                class="rf-icon-btn rf-icon-btn-danger"
+                @click.stop="handleDeleteFlow(flow)"
+              >
+                <Trash2 :size="12" />
+              </el-button>
+            </el-tooltip>
           </div>
 
           <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--rf-ink-muted)]">

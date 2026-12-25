@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -227,6 +228,181 @@ async def test_api_connection(
         )
     except Exception as exc:
         return ApiTestResponse(ok=False, message=f"请求失败：{exc}")
+
+
+GENERIC_FALLBACK_PROMPTS = [
+    "结合当前原型与需求文档，规划一条核心主流程演示",
+    "规划一条包含表单填写、提交反馈与结果核验的完整交互流程",
+    "检查当前原型是否遗漏需求文档中的异常或边界分支，并生成建议演示流",
+]
+
+
+def compute_project_context_fingerprint(project: Project) -> str:
+    hasher = hashlib.sha256()
+    hasher.update((project.name or "").encode("utf-8"))
+    hasher.update(b"\x00")
+    hasher.update((project.prototypeHtml or "").encode("utf-8"))
+    for doc in project.requirements:
+        hasher.update(b"\x00")
+        hasher.update((doc.title + "\n" + doc.content).encode("utf-8"))
+    return hasher.hexdigest()[:16]
+
+
+def _extract_readable_html_summary(html: str, limit: int = 5000) -> str:
+    if not html:
+        return ""
+    cleaned = re.sub(r"<style[\s\S]*?</style>", " ", html, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<script[\s\S]*?</script>", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:limit]
+
+
+def _parse_prompts_from_text(text: str) -> list[str]:
+    candidates: list[str] = []
+    for match in re.finditer(r"```(?:json)?\s*(\[[\s\S]*?\])\s*```", text, re.IGNORECASE):
+        candidates.append(match.group(1))
+    first_bracket = text.find("[")
+    last_bracket = text.rfind("]")
+    if first_bracket != -1 and last_bracket > first_bracket:
+        candidates.append(text[first_bracket : last_bracket + 1])
+
+    for raw in candidates:
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, list):
+            cleaned = [str(item).strip() for item in parsed if isinstance(item, str) and str(item).strip()]
+            if len(cleaned) >= 3:
+                return cleaned[:3]
+    return []
+
+
+async def generate_project_suggestions(
+    project: Project,
+    config: PiRuntimeConfig,
+) -> tuple[list[str], str]:
+    """Generate 3 concise, project-specific recommended demo flow prompts using the configured model."""
+    status = check_pi_status(config)
+    has_context = bool((project.prototypeHtml or "").strip() or project.requirements)
+    if not status.available or not has_context:
+        return list(GENERIC_FALLBACK_PROMPTS), "fallback"
+
+    html_text = _extract_readable_html_summary(project.prototypeHtml or "", limit=4500)
+    req_parts = [f"【{d.title}】{d.content[:1500]}" for d in project.requirements[:4]]
+    req_summary = "\n".join(req_parts) if req_parts else "（暂无单独需求文档）"
+
+    prompt = f"""你是资深产品经理助手。请阅读以下项目原型文本与需求文档，为产品经理推荐 **3 条最值得在需求评审会上演示的业务流程规划指令**。
+
+项目名称：{project.name}
+原型文件：{project.prototypeName}
+
+原型页面核心内容摘要：
+{html_text or "（暂无原型内容）"}
+
+需求文档摘要：
+{req_summary}
+
+要求：
+1. 必须严格紧扣当前项目的实际模块、页面角色或业务场景，不要编造与当前项目无关的业务；
+2. 3 条推荐应覆盖不同角度（例如：主业务流程、管理/配置或角色协作路径、异常/状态流转或边界校验）；
+3. 每条用简洁自然的中文祈使句表达，控制在 18~36 个字之间，便于直接作为提问指令点击发送；
+4. 仅返回一个 JSON 字符串数组，格式如：["指令1", "指令2", "指令3"]，不要附加多余解释。"""
+
+    cleaned_base = config.apiBaseUrl.strip().rstrip("/")
+    model_id = config.apiModel.strip()
+    key = config.apiKey.strip()
+    protocol = config.apiProtocol
+
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            if protocol == "anthropic-messages":
+                url = cleaned_base if cleaned_base.endswith("/messages") else f"{cleaned_base}/messages"
+                headers = {"Content-Type": "application/json", "anthropic-version": "2023-06-01"}
+                if key:
+                    headers["x-api-key"] = key
+                resp = await client.post(
+                    url,
+                    headers=headers,
+                    json={
+                        "model": model_id,
+                        "max_tokens": 360,
+                        "temperature": 0.4,
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                )
+                if resp.status_code != 200:
+                    return list(GENERIC_FALLBACK_PROMPTS), "fallback"
+                blocks = resp.json().get("content") or []
+                text = "\n".join(b.get("text", "") for b in blocks if isinstance(b, dict))
+            elif protocol == "openai-responses":
+                url = cleaned_base if cleaned_base.endswith("/responses") else f"{cleaned_base}/responses"
+                headers = {"Content-Type": "application/json"}
+                if key:
+                    headers["Authorization"] = f"Bearer {key}"
+                resp = await client.post(
+                    url,
+                    headers=headers,
+                    json={"model": model_id, "input": prompt, "max_output_tokens": 360},
+                )
+                if resp.status_code != 200:
+                    return list(GENERIC_FALLBACK_PROMPTS), "fallback"
+                data = resp.json()
+                text = str(data.get("output_text") or "")
+                if not text:
+                    parts: list[str] = []
+                    for item in data.get("output") or []:
+                        for c in item.get("content") or []:
+                            if isinstance(c, dict) and c.get("text"):
+                                parts.append(str(c["text"]))
+                    text = "\n".join(parts)
+            elif protocol == "google-generative-ai":
+                url = f"{cleaned_base}/models/{model_id}:generateContent"
+                headers = {"Content-Type": "application/json"}
+                if key:
+                    headers["x-goog-api-key"] = key
+                resp = await client.post(
+                    url,
+                    headers=headers,
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                )
+                if resp.status_code != 200:
+                    return list(GENERIC_FALLBACK_PROMPTS), "fallback"
+                cands = resp.json().get("candidates") or []
+                parts = (cands[0].get("content") or {}).get("parts") or [] if cands else []
+                text = "\n".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
+            else:
+                url = (
+                    cleaned_base
+                    if cleaned_base.endswith("/chat/completions")
+                    else f"{cleaned_base}/chat/completions"
+                )
+                headers = {"Content-Type": "application/json"}
+                if key:
+                    headers["Authorization"] = f"Bearer {key}"
+                resp = await client.post(
+                    url,
+                    headers=headers,
+                    json={
+                        "model": model_id,
+                        "temperature": 0.4,
+                        "max_tokens": 360,
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                )
+                if resp.status_code != 200:
+                    return list(GENERIC_FALLBACK_PROMPTS), "fallback"
+                choices = resp.json().get("choices") or []
+                text = str((choices[0].get("message") or {}).get("content") or "") if choices else ""
+
+        parsed = _parse_prompts_from_text(text)
+        if parsed:
+            return parsed, "ai"
+    except Exception:
+        pass
+
+    return list(GENERIC_FALLBACK_PROMPTS), "fallback"
 
 
 def build_planning_prompt(
@@ -574,11 +750,31 @@ async def stream_bundled_pi_plan(
 
             elif rec_type == "message_update":
                 evt = record.get("assistantMessageEvent") or {}
-                if evt.get("type") == "text_delta":
+                evt_type = evt.get("type")
+                if evt_type == "text_delta":
                     delta = evt.get("delta", "")
                     if delta:
                         full_text_parts.append(delta)
                         yield {"event": "token", "data": {"delta": delta}}
+                elif evt_type == "thinking_start":
+                    yield {
+                        "event": "status",
+                        "data": {"phase": "thinking", "message": "正在梳理业务路径与步骤..."},
+                    }
+                elif evt_type == "toolcall_start":
+                    tc_name = str(evt.get("toolName") or "")
+                    if tc_name == "submit_flow_script":
+                        msg_text = "正在生成演示步骤与讲解备注..."
+                    elif tc_name == "read":
+                        msg_text = "正在查阅原型与需求文档..."
+                    elif tc_name.startswith("mcp__"):
+                        msg_text = "正在查询外部 MCP 上下文..."
+                    else:
+                        msg_text = "正在整理原型信息..."
+                    yield {
+                        "event": "status",
+                        "data": {"phase": "toolcall", "message": msg_text},
+                    }
 
             elif rec_type == "tool_execution_start":
                 tool_name = str(record.get("toolName") or record.get("tool") or "tool")

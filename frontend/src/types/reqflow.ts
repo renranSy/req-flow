@@ -54,6 +54,7 @@ export interface Project {
   prototypeHtml: string
   requirements: RequirementDoc[]
   flows: Flow[]
+  suggestedPrompts?: string[]
   createdAt: string
   updatedAt: string
 }
@@ -142,6 +143,11 @@ export interface ApiTestResponse {
   ok: boolean
   message: string
   latencyMs: number | null
+}
+
+export interface SuggestionsResponse {
+  prompts: string[]
+  source: 'ai' | 'cached' | 'fallback'
 }
 
 export type PlanTargetMode = 'create' | 'refine'

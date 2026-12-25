@@ -64,6 +64,8 @@ class Project(BaseModel):
     prototypeHtml: str = ""
     requirements: list[RequirementDoc] = Field(default_factory=list)
     flows: list[Flow] = Field(default_factory=list)
+    suggestedPrompts: list[str] = Field(default_factory=list)
+    suggestionsFingerprint: str = ""
     createdAt: str = Field(default_factory=utc_now_iso)
     updatedAt: str = Field(default_factory=utc_now_iso)
 
@@ -287,3 +289,12 @@ class ApiTestResponse(BaseModel):
     ok: bool
     message: str
     latencyMs: int | None = None
+
+
+class SuggestionsRequest(BaseModel):
+    force: bool = False
+
+
+class SuggestionsResponse(BaseModel):
+    prompts: list[str]
+    source: Literal["ai", "cached", "fallback"] = "ai"

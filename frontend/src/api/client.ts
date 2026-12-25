@@ -13,6 +13,7 @@ import type {
   PlanTargetMode,
   Project,
   ProjectSummary,
+  SuggestionsResponse,
 } from '@/types/reqflow'
 
 const API_BASE = '/api'
@@ -200,6 +201,12 @@ export const api = {
     return request<ApiTestResponse>('/pi/test-api', {
       method: 'POST',
       body: JSON.stringify(payload),
+    })
+  },
+  getProjectSuggestions(projectId: string, force = false): Promise<SuggestionsResponse> {
+    return request<SuggestionsResponse>(`/pi/projects/${projectId}/suggestions`, {
+      method: 'POST',
+      body: JSON.stringify({ force }),
     })
   },
 

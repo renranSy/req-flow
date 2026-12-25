@@ -16,10 +16,14 @@ from app.models import (
     PiRuntimeConfig,
     PiStatusResponse,
     PlanRequest,
+    SuggestionsRequest,
+    SuggestionsResponse,
 )
 from app.services.pi_client import (
     build_planning_prompt,
     check_pi_status,
+    compute_project_context_fingerprint,
+    generate_project_suggestions,
     stream_bundled_pi_plan,
     test_api_connection,
 )
@@ -64,6 +68,36 @@ async def test_pi_api(payload: ApiTestRequest) -> ApiTestResponse:
         api_key=key,
         model=payload.apiModel,
     )
+
+
+@router.post("/projects/{project_id}/suggestions", response_model=SuggestionsResponse)
+async def get_project_suggestions(
+    project_id: str,
+    payload: SuggestionsRequest | None = None,
+) -> SuggestionsResponse:
+    proj = store.get_project(project_id)
+    if not proj:
+        raise HTTPException(status_code=404, detail="项目不存在")
+
+    force = bool(payload.force) if payload else False
+    fingerprint = compute_project_context_fingerprint(proj)
+
+    if (
+        not force
+        and proj.suggestedPrompts
+        and len(proj.suggestedPrompts) >= 3
+        and proj.suggestionsFingerprint == fingerprint
+    ):
+        return SuggestionsResponse(prompts=proj.suggestedPrompts[:3], source="cached")
+
+    config = store.get_pi_config()
+    prompts, source = await generate_project_suggestions(proj, config)
+    if source == "ai":
+        proj.suggestedPrompts = prompts
+        proj.suggestionsFingerprint = fingerprint
+        store.save_project(proj)
+
+    return SuggestionsResponse(prompts=prompts, source=source)
 
 
 @router.post("/projects/{project_id}/plan")

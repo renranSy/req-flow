@@ -11,6 +11,7 @@ import {
   MessageSquarePlus,
   Play,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   Settings2,
@@ -48,19 +49,20 @@ const refineQuickPrompts = [
   '检查当前流程是否缺少异常或边界场景，并补充对应步骤',
 ]
 
-const createQuickPrompts = [
-  '结合需求文档，规划一条金额超过 5000 触发总监风控的完整演示流程',
-  '规划一条常规审批与筛选核验的演示流程，每步附带给研发的业务说明',
-  '检查当前原型是否遗漏需求文档里的交互分支，并输出建议演示流',
+const genericCreatePrompts = [
+  '结合当前原型与需求文档，规划一条核心主流程演示',
+  '规划一条包含表单填写、提交反馈与结果核验的完整交互流程',
+  '检查当前原型是否遗漏需求文档中的异常或边界分支，并生成建议演示流',
 ]
 
 const isRefineMode = computed(
   () => store.plannerTargetMode === 'refine' && Boolean(store.activeFlow),
 )
 
-const activeQuickPrompts = computed(() =>
-  isRefineMode.value ? refineQuickPrompts : createQuickPrompts,
-)
+const activeQuickPrompts = computed(() => {
+  if (isRefineMode.value) return refineQuickPrompts
+  return store.suggestedPrompts.length > 0 ? store.suggestedPrompts : genericCreatePrompts
+})
 
 const inputPlaceholder = computed(() => {
   if (store.citedStep) {
@@ -232,8 +234,10 @@ async function sendPrompt(customPrompt?: string) {
         },
         onToken(delta) {
           if (targetRef) {
-            targetRef.statusText = ''
             targetRef.content += delta
+            if (targetRef.content.trim().length > 0) {
+              targetRef.statusText = ''
+            }
           }
           scrollToBottom()
         },
@@ -267,6 +271,10 @@ async function sendPrompt(customPrompt?: string) {
             }
             if (data.name === 'submit_flow_script' && data.status === 'error') {
               targetRef.statusText = '正在微调步骤以确保准确回放...'
+            } else if (data.name === 'submit_flow_script' && data.status === 'end') {
+              targetRef.statusText = '步骤已就绪，正在整理总结说明...'
+            } else if (data.status === 'end') {
+              targetRef.statusText = '正在结合原型信息规划步骤...'
             }
           }
           scrollToBottom()
@@ -484,15 +492,49 @@ onBeforeUnmount(() => {
         </p>
 
         <div class="space-y-1.5">
-          <button
-            v-for="q in activeQuickPrompts"
-            :key="q"
-            type="button"
-            class="block w-full rounded-md border border-[var(--rf-border)] bg-[var(--rf-canvas)]/60 px-3 py-2 text-left text-xs leading-relaxed text-[var(--rf-ink-secondary)] transition-colors hover:border-[var(--rf-border-strong)] hover:bg-white hover:text-[var(--rf-ink)] cursor-pointer"
-            @click="sendPrompt(q)"
+          <div
+            v-if="!isRefineMode"
+            class="flex items-center justify-between text-[11px] text-[var(--rf-ink-muted)]"
           >
-            {{ q }}
-          </button>
+            <span>{{ store.loadingSuggestions ? '正在结合当前原型生成推荐...' : '推荐演示路径' }}</span>
+            <el-tooltip content="重新生成推荐" placement="top" :show-after="350">
+              <el-button
+                text
+                size="small"
+                :disabled="store.loadingSuggestions"
+                class="rf-icon-btn !w-5 !h-5"
+                @click="store.loadProjectSuggestions(true)"
+              >
+                <RefreshCw
+                  :size="11"
+                  :class="{ 'animate-spin': store.loadingSuggestions }"
+                />
+              </el-button>
+            </el-tooltip>
+          </div>
+
+          <template v-if="!isRefineMode && store.loadingSuggestions">
+            <div
+              v-for="n in 3"
+              :key="n"
+              class="space-y-1.5 rounded-md border border-[var(--rf-border)] bg-[var(--rf-canvas)]/50 px-3 py-2.5"
+            >
+              <div class="rf-skeleton-line w-11/12" />
+              <div class="rf-skeleton-line w-2/3" />
+            </div>
+          </template>
+
+          <template v-else>
+            <button
+              v-for="q in activeQuickPrompts"
+              :key="q"
+              type="button"
+              class="block w-full rounded-md border border-[var(--rf-border)] bg-[var(--rf-canvas)]/60 px-3 py-2 text-left text-xs leading-relaxed text-[var(--rf-ink-secondary)] transition-colors hover:border-[var(--rf-border-strong)] hover:bg-white hover:text-[var(--rf-ink)] cursor-pointer"
+              @click="sendPrompt(q)"
+            >
+              {{ q }}
+            </button>
+          </template>
         </div>
       </div>
 
@@ -548,9 +590,9 @@ onBeforeUnmount(() => {
                 {{ msg.error }}
               </div>
 
-              <!-- Skeleton shimmer before first text token arrives -->
+              <!-- Skeleton shimmer before first visible text token arrives -->
               <div
-                v-if="msg.streaming && !msg.content && !msg.error"
+                v-if="msg.streaming && !msg.content.trim() && !msg.error"
                 class="space-y-2 py-1"
               >
                 <div class="rf-skeleton-line w-11/12" />
@@ -560,7 +602,7 @@ onBeforeUnmount(() => {
 
               <!-- Rendered Markdown Content -->
               <MarkdownView
-                v-if="msg.content"
+                v-if="msg.content.trim()"
                 :content="msg.content"
                 :streaming="Boolean(msg.streaming)"
               />
